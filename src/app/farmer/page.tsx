@@ -8,8 +8,7 @@ export const metadata = { title: "Farmer dashboard" };
 
 export default async function FarmerDashboard() {
   const user = (await getSession())!;
-  const farm = getFarm(user.id);
-  const s = farmerStats(user.id);
+  const [farm, s] = await Promise.all([getFarm(user.id), farmerStats(user.id)]);
 
   return (
     <div className="container-page py-10">

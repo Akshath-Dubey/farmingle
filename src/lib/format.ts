@@ -4,11 +4,12 @@ export function rupees(paise: number): string {
   return inr.format(paise / 100).replace(/\.00$/, "");
 }
 
-/** SQLite datetime('now') is UTC without a zone marker. */
-export function formatDate(sqlite: string): string {
-  return new Date(sqlite.replace(" ", "T") + "Z").toLocaleDateString("en-IN", {
+/** Dates arrive from the data layer as ISO-8601 strings. Shown in Indian time. */
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "Asia/Kolkata",
   });
 }

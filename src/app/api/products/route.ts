@@ -1,5 +1,5 @@
 import { handle } from "@/lib/api";
-import { getDb, run } from "@/lib/db";
+import { get, getDb } from "@/lib/db";
 import { listProducts } from "@/lib/queries";
 import { requireUser } from "@/lib/session";
 import { productSchema } from "@/lib/validation";
@@ -10,8 +10,8 @@ export async function GET(req: Request) {
     const sp = new URL(req.url).searchParams;
     const sort = sp.get("sort");
     return {
-      products: listProducts({
-        q: sp.get("q") ?? undefined,
+      products: await listProducts({
+        q: sp.get("q")?.trim().slice(0, 100) || undefined,
         category: sp.get("category") ?? undefined,
         organic: sp.get("organic") === "1",
         sort: sort === "price_asc" || sort === "price_desc" || sort === "rating" ? sort : "newest",
@@ -24,10 +24,10 @@ export async function POST(req: Request) {
   return handle(async () => {
     const farmer = await requireUser("farmer");
     const p = productSchema.parse(await req.json());
-    const res = run(
-      getDb(),
+    const row = await get<{ id: number }>(
+      await getDb(),
       `INSERT INTO products (farmer_id, name, category, description, price_paise, unit, stock, organic, emoji)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
       farmer.id,
       p.name,
       p.category,
@@ -38,6 +38,6 @@ export async function POST(req: Request) {
       p.organic ? 1 : 0,
       p.emoji,
     );
-    return { id: Number(res.lastInsertRowid) };
+    return { id: row!.id };
   });
 }

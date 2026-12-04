@@ -3,8 +3,8 @@ import { listFarms } from "@/lib/queries";
 
 export const metadata = { title: "Farms" };
 
-export default function FarmsPage() {
-  const farms = listFarms();
+export default async function FarmsPage() {
+  const farms = await listFarms();
   return (
     <div className="container-page py-10">
       <h1 className="heading">Our farmers</h1>

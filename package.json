@@ -11,15 +11,17 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "node scripts/smoke.mjs http://localhost:3000",
-    "db:reset": "node -e \"require('fs').rmSync('data',{recursive:true,force:true});console.log('Database removed; it will be recreated and re-seeded on next start.')\""
+    "db:reset": "node -e \"require('fs').rmSync('data/pglite',{recursive:true,force:true});console.log('Local database removed; it will be recreated and re-seeded on next start.')\""
   },
   "engines": {
-    "node": ">=22.5"
+    "node": ">=20"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.19",
     "next": "15.5.29",
+    "pg": "^8.23.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "zod": "^4.6.7"
@@ -28,6 +30,7 @@
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

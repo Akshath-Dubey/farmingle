@@ -18,7 +18,7 @@ export default async function FarmerOrdersPage({ searchParams }: { searchParams:
   const user = (await getSession())!;
   const { tab: tabParam } = await searchParams;
   const tab = TABS.find((t) => t.key === tabParam)?.key ?? "open";
-  const all = farmerOrders(user.id);
+  const all = await farmerOrders(user.id);
   const orders = all.filter((o) =>
     tab === "all" ? true : tab === "open" ? !["delivered", "cancelled"].includes(o.status) : o.status === tab,
   );

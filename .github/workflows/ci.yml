@@ -21,3 +21,37 @@ jobs:
       - run: npm run build
         env:
           JWT_SECRET: ci-only-secret-not-used-in-production
+
+  # End-to-end against a real Postgres server, the same driver path production uses.
+  e2e-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: farmingle
+          POSTGRES_PASSWORD: farmingle
+          POSTGRES_DB: farmingle
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U farmingle"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://farmingle:farmingle@localhost:5432/farmingle
+      JWT_SECRET: ci-only-secret-not-used-in-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start server
+        run: npx next start -p 3000 > server.log 2>&1 &
+      - run: node scripts/smoke.mjs http://localhost:3000
+      - name: Server log
+        if: always()
+        run: cat server.log

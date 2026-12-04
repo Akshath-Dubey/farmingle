@@ -6,14 +6,14 @@ It was built in four Scrum sprints. See [docs/SPRINT_PLAN.md](docs/SPRINT_PLAN.m
 
 ## Quick start
 
-Requires **Node.js 22.5 or newer**. Nothing else is needed: no database server, no accounts, no API keys.
+Requires **Node.js 20 or newer**. Nothing else is needed locally: no database server, no accounts, no API keys.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000. On first run the SQLite database is created at `data/farmingle.db` and filled with demo data.
+Open http://localhost:3000. Without `DATABASE_URL`, the app uses an embedded Postgres ([PGlite](https://pglite.dev)) stored in `data/pglite/`. Tables are created and demo data is seeded on first run.
 
 | Role | Email | Password |
 |---|---|---|
@@ -47,11 +47,11 @@ Open http://localhost:3000. On first run the SQLite database is created at `data
 |---|---|---|
 | Framework | Next.js 15 (App Router), React 19, TypeScript | Server Components for reads, REST route handlers for writes |
 | Styling | Tailwind CSS v4 | Custom design tokens (leaf, soil, sun palette) |
-| Database | SQLite via Node's built-in `node:sqlite` | No native dependencies, no server, free |
+| Database | PostgreSQL (`pg`); PGlite for local dev and tests | Hosted Postgres in production (e.g. Neon on Vercel), zero setup locally |
 | Auth | JWT (`jose`, HS256) in an httpOnly cookie, `bcryptjs` hashing | Self-hosted, Edge-compatible middleware |
 | Validation | Zod | Shared request schemas, 400 responses that name the failing field |
-| Testing | Vitest (unit and integration), Node HTTP smoke suite | 18 tests plus 49 end-to-end checks |
-| CI | GitHub Actions | Lint → typecheck → test → build |
+| Testing | Vitest (unit and integration), Node HTTP smoke suite | 20 tests plus 49 end-to-end checks |
+| CI | GitHub Actions | Lint → typecheck → test → build, plus end-to-end against a real Postgres 17 |
 
 ## Architecture
 
@@ -59,7 +59,7 @@ Open http://localhost:3000. On first run the SQLite database is created at `data
 src/
 ├── middleware.ts          Route-level RBAC (farmer / consumer / admin), redirects to /login?next=
 ├── lib/
-│   ├── db.ts              Connection singleton, schema, transaction helper, auto-seed
+│   ├── db.ts              Postgres pool or PGlite, schema, transaction helper, auto-seed
 │   ├── order-logic.ts     Pure rules: status state machine, delivery fee, cart grouping
 │   ├── orders.ts          placeOrder / updateOrderStatus / createReview (transactional)
 │   ├── queries.ts         Read models for pages (joins, aggregates, stats)
@@ -99,7 +99,7 @@ src/
 
 ```bash
 npm run dev        # start dev server
-npm test           # unit and integration tests (in-memory SQLite)
+npm test           # unit and integration tests (in-memory Postgres via PGlite)
 npm run test:e2e   # HTTP smoke suite against a running server on :3000
 npm run typecheck
 npm run lint
@@ -107,6 +107,15 @@ npm run build && npm start
 npm run db:reset   # delete the local DB; it is re-seeded on next start
 ```
 
-## Deploying
+## Deploying to Vercel
 
-Set `JWT_SECRET` (required in production; see `.env.example`). Any host with Node 22.5+ and a persistent disk will work, for example Render, Railway, Fly.io, or a VPS. Serverless platforms with read-only or ephemeral file systems would need the data layer swapped for a hosted database.
+1. **Create a database.** In the Vercel dashboard open **Storage → Create Database → Neon (Postgres)** and connect it to this project. Vercel then adds `DATABASE_URL` to the project's environment variables. Any other Postgres works too: set `DATABASE_URL` yourself, using the pooled connection string if your provider has one.
+2. **Set `JWT_SECRET`** under **Settings → Environment Variables**. Generate one with:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
+   ```
+3. **Deploy.** Import the GitHub repo at https://vercel.com/new, or push to `main` once the project is linked.
+
+Tables are created and demo data is seeded the first time the app connects. Set `SKIP_SEED=1` to start with an empty database. On Vercel the app refuses to start without `DATABASE_URL` rather than losing data.
+
+> The demo accounts, including the admin, use the public password `password123`. For anything beyond a demo, set `SKIP_SEED=1` before the first deploy, or change those passwords.

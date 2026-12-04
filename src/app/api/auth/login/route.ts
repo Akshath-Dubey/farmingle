@@ -9,9 +9,9 @@ import { loginSchema } from "@/lib/validation";
 export async function POST(req: Request) {
   return handle(async () => {
     const { email, password } = loginSchema.parse(await req.json());
-    const row = get<{ id: number; name: string; email: string; role: Role; password_hash: string }>(
-      getDb(),
-      "SELECT id, name, email, role, password_hash FROM users WHERE email = ?",
+    const row = await get<{ id: number; name: string; email: string; role: Role; password_hash: string }>(
+      await getDb(),
+      "SELECT id, name, email, role, password_hash FROM users WHERE email = $1",
       email,
     );
     if (!row || !(await bcrypt.compare(password, row.password_hash)))

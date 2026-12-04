@@ -10,7 +10,7 @@ export const metadata = { title: "My orders" };
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ placed?: string }> }) {
   const user = (await getSession())!;
   const { placed } = await searchParams;
-  const orders = consumerOrders(user.id);
+  const orders = await consumerOrders(user.id);
   const placedCount = Number(placed);
 
   return (

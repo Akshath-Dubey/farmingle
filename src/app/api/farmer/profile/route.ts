@@ -7,10 +7,16 @@ export async function PATCH(req: Request) {
   return handle(async () => {
     const farmer = await requireUser("farmer");
     const p = farmProfileSchema.parse(await req.json());
-    const db = getDb();
-    transaction(db, () => {
-      run(db, "UPDATE farms SET farm_name = ?, location = ?, bio = ? WHERE user_id = ?", p.farmName, p.location, p.bio, farmer.id);
-      run(db, "UPDATE users SET phone = ? WHERE id = ?", p.phone || null, farmer.id);
+    await transaction(await getDb(), async (tx) => {
+      await run(
+        tx,
+        "UPDATE farms SET farm_name = $1, location = $2, bio = $3 WHERE user_id = $4",
+        p.farmName,
+        p.location,
+        p.bio,
+        farmer.id,
+      );
+      await run(tx, "UPDATE users SET phone = $1 WHERE id = $2", p.phone || null, farmer.id);
     });
     return { ok: true };
   });

@@ -9,6 +9,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const user = await requireUser("farmer", "consumer");
     const id = parseId((await ctx.params).id);
     const { status } = statusSchema.parse(await req.json());
-    return { order: updateOrderStatus(getDb(), id, user, status) };
+    return { order: await updateOrderStatus(await getDb(), id, user, status) };
   });
 }

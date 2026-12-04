@@ -8,7 +8,7 @@ export const metadata = { title: "My produce" };
 
 export default async function FarmerProductsPage() {
   const user = (await getSession())!;
-  const products = farmerProducts(user.id);
+  const products = await farmerProducts(user.id);
   const active = products.filter((p) => p.active);
   const archived = products.filter((p) => !p.active);
 

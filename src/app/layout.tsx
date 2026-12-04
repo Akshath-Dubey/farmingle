@@ -28,7 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <span className="font-display font-semibold text-leaf-700">Farmingle</span>: farmer to consumer,
                 no middlemen.
               </p>
-              <p>Payments are cash on delivery. Built with Next.js and SQLite.</p>
+              <p>Payments are cash on delivery. Built with Next.js and PostgreSQL.</p>
             </div>
           </footer>
         </CartProvider>

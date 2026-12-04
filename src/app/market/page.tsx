@@ -14,7 +14,7 @@ export default async function MarketPage({ searchParams }: { searchParams: SP })
   const sort = (["newest", "price_asc", "price_desc", "rating"] as const).find((s) => s === sp.sort) ?? "newest";
   const category = CATEGORIES.find((c) => c === sp.category);
   const filters: ProductFilters = { q: sp.q?.trim() || undefined, category, organic: sp.organic === "1", sort };
-  const products = listProducts(filters);
+  const products = await listProducts(filters);
   const user = await getSession();
 
   const href = (patch: Record<string, string | undefined>) => {

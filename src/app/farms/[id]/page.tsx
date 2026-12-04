@@ -1,14 +1,15 @@
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { EmptyState } from "@/components/ui";
+import { toId } from "@/lib/api";
 import { getFarm, listProducts } from "@/lib/queries";
 import { getSession } from "@/lib/session";
 
 export default async function FarmPage({ params }: { params: Promise<{ id: string }> }) {
-  const id = Number((await params).id);
-  const farm = Number.isInteger(id) ? getFarm(id) : undefined;
+  const id = toId((await params).id);
+  const farm = id === null ? undefined : await getFarm(id);
   if (!farm) notFound();
-  const [products, user] = [listProducts({ farmerId: id }), await getSession()];
+  const [products, user] = await Promise.all([listProducts({ farmerId: farm.user_id }), getSession()]);
 
   return (
     <div className="container-page py-10">

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { MAX_INT } from "./db";
 import { HttpError } from "./errors";
 
 /** Wrap a route handler body so thrown HttpError / ZodError become clean JSON responses. */
@@ -22,8 +23,14 @@ export async function handle(fn: () => Promise<unknown>): Promise<NextResponse> 
   }
 }
 
-export function parseId(raw: string): number {
+/** A route param as a database id, or null if it can't be one (Postgres INTEGER range). */
+export function toId(raw: string): number | null {
   const id = Number(raw);
-  if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "Invalid id");
+  return Number.isInteger(id) && id > 0 && id <= MAX_INT ? id : null;
+}
+
+export function parseId(raw: string): number {
+  const id = toId(raw);
+  if (id === null) throw new HttpError(400, "Invalid id");
   return id;
 }

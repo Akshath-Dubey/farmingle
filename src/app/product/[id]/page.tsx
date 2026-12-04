@@ -3,16 +3,17 @@ import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/AddToCart";
 import { ReviewForm } from "@/components/ReviewForm";
 import { Badge, Stars } from "@/components/ui";
+import { toId } from "@/lib/api";
 import { formatDate, rupees } from "@/lib/format";
 import { canReview, getProduct, getProductReviews } from "@/lib/queries";
 import { getSession } from "@/lib/session";
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const id = Number((await params).id);
-  const p = Number.isInteger(id) ? getProduct(id) : undefined;
+  const id = toId((await params).id);
+  const p = id === null ? undefined : await getProduct(id);
   if (!p || !p.active) notFound();
-  const [reviews, user] = [getProductReviews(p.id), await getSession()];
-  const reviewable = user?.role === "consumer" && canReview(user.id, p.id);
+  const [reviews, user] = await Promise.all([getProductReviews(p.id), getSession()]);
+  const reviewable = user?.role === "consumer" && (await canReview(user.id, p.id));
 
   return (
     <div className="container-page py-10">

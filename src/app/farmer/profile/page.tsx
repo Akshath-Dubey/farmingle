@@ -6,7 +6,7 @@ export const metadata = { title: "Farm profile" };
 
 export default async function FarmProfilePage() {
   const user = (await getSession())!;
-  const farm = getFarm(user.id);
+  const farm = await getFarm(user.id);
   return (
     <div className="container-page py-10">
       <h1 className="heading">Farm profile</h1>

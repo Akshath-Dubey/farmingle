@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ id: string }> };
 async function ownedProduct(ctx: Ctx) {
   const farmer = await requireUser("farmer");
   const id = parseId((await ctx.params).id);
-  const product = get<Product>(getDb(), "SELECT * FROM products WHERE id = ?", id);
+  const product = await get<Product>(await getDb(), "SELECT * FROM products WHERE id = $1", id);
   if (!product) throw new HttpError(404, "Product not found");
   if (product.farmer_id !== farmer.id) throw new HttpError(403, "This is not your product");
   return product;
@@ -20,6 +20,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   return handle(async () => {
     const product = await ownedProduct(ctx);
     const u = productUpdateSchema.parse(await req.json());
+    // Column names are fixed here, never taken from the request.
     const columns: Record<string, string | number | undefined> = {
       name: u.name,
       category: u.category,
@@ -33,9 +34,10 @@ export async function PATCH(req: Request, ctx: Ctx) {
     };
     const entries = Object.entries(columns).filter(([, v]) => v !== undefined) as [string, string | number][];
     if (entries.length === 0) return { ok: true };
-    run(
-      getDb(),
-      `UPDATE products SET ${entries.map(([k]) => `${k} = ?`).join(", ")} WHERE id = ?`,
+    const sets = entries.map(([k], i) => `${k} = $${i + 1}`).join(", ");
+    await run(
+      await getDb(),
+      `UPDATE products SET ${sets} WHERE id = $${entries.length + 1}`,
       ...entries.map(([, v]) => v),
       product.id,
     );
@@ -47,7 +49,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
 export async function DELETE(_req: Request, ctx: Ctx) {
   return handle(async () => {
     const product = await ownedProduct(ctx);
-    run(getDb(), "UPDATE products SET active = 0 WHERE id = ?", product.id);
+    await run(await getDb(), "UPDATE products SET active = 0 WHERE id = $1", product.id);
     return { ok: true };
   });
 }

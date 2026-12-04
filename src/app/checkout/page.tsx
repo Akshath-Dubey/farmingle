@@ -6,10 +6,10 @@ export const metadata = { title: "Checkout" };
 
 export default async function CheckoutPage() {
   const user = (await getSession())!; // middleware guarantees a consumer session
-  const row = get<{ phone: string | null; address: string | null }>(
-    getDb(),
+  const row = await get<{ phone: string | null; address: string | null }>(
+    await getDb(),
     `SELECT u.phone, (SELECT address FROM orders WHERE consumer_id = u.id ORDER BY id DESC LIMIT 1) AS address
-     FROM users u WHERE u.id = ?`,
+     FROM users u WHERE u.id = $1`,
     user.id,
   );
   return (

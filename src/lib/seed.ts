@@ -1,4 +1,4 @@
-﻿import type { DatabaseSync } from "node:sqlite";
+import type { Db } from "./db";
 import bcrypt from "bcryptjs";
 
 /** Demo data so the app is usable on first run. All demo accounts use password: password123 */
@@ -74,82 +74,88 @@ const FARMS: SeedFarm[] = [
 
 type Row = { id: number; farmer_id: number; name: string; unit: string; emoji: string; price_paise: number };
 
-export function seed(db: DatabaseSync) {
-  const hash = bcrypt.hashSync(DEMO_PASSWORD, 10);
-  db.exec("BEGIN");
-  try {
-    const insertUser = db.prepare(
-      "INSERT INTO users (name, email, password_hash, role, phone) VALUES (?, ?, ?, ?, ?)",
-    );
-    insertUser.run("Admin", "admin@farmingle.dev", hash, "admin", null);
-    const consumerId = Number(
-      insertUser.run("Ananya Sharma", "consumer@farmingle.dev", hash, "consumer", "9900000001").lastInsertRowid,
-    );
+/** Inserts demo data. Call inside a transaction (initDb does). */
+export async function seed(db: Db) {
+  const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const one = async <T>(sql: string, params: (string | number | null)[]) =>
+    (await db.query(sql, params)).rows[0] as T;
 
-    const insertFarm = db.prepare(
-      "INSERT INTO farms (user_id, farm_name, location, bio, verified) VALUES (?, ?, ?, ?, ?)",
-    );
-    const insertProduct = db.prepare(
-      `INSERT INTO products (farmer_id, name, category, description, price_paise, unit, stock, organic, emoji)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
+  const insertUser = async (name: string, email: string, role: string, phone: string | null) =>
+    (
+      await one<{ id: number }>(
+        "INSERT INTO users (name, email, password_hash, role, phone) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        [name, email, hash, role, phone],
+      )
+    ).id;
 
-    const productIds: number[] = [];
-    for (const f of FARMS) {
-      const farmerId = Number(insertUser.run(f.name, f.email, hash, "farmer", f.phone).lastInsertRowid);
-      insertFarm.run(farmerId, f.farm, f.location, f.bio, f.verified ? 1 : 0);
-      for (const [name, category, description, price, unit, stock, organic, emoji] of f.products) {
-        const r = insertProduct.run(farmerId, name, category, description, price * 100, unit, stock, organic ? 1 : 0, emoji);
-        productIds.push(Number(r.lastInsertRowid));
-      }
+  await insertUser("Admin", "admin@farmingle.dev", "admin", null);
+  const consumerId = await insertUser("Ananya Sharma", "consumer@farmingle.dev", "consumer", "9900000001");
+
+  const products: Row[] = [];
+  for (const f of FARMS) {
+    const farmerId = await insertUser(f.name, f.email, "farmer", f.phone);
+    await db.query("INSERT INTO farms (user_id, farm_name, location, bio, verified) VALUES ($1, $2, $3, $4, $5)", [
+      farmerId,
+      f.farm,
+      f.location,
+      f.bio,
+      f.verified ? 1 : 0,
+    ]);
+    for (const [name, category, description, price, unit, stock, organic, emoji] of f.products) {
+      products.push(
+        await one<Row>(
+          `INSERT INTO products (farmer_id, name, category, description, price_paise, unit, stock, organic, emoji)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           RETURNING id, farmer_id, name, unit, emoji, price_paise`,
+          [farmerId, name, category, description, price * 100, unit, stock, organic ? 1 : 0, emoji],
+        ),
+      );
     }
-
-    const byId = (id: number) => db.prepare("SELECT * FROM products WHERE id = ?").get(id) as unknown as Row;
-    const tomato = byId(productIds[0]);
-    const grapes = byId(productIds[2]);
-    const milk = byId(productIds[6]);
-
-    // A delivered past order (so the demo consumer can leave reviews) and an in-flight one.
-    const addOrder = (farmerId: number, status: string, items: [Row, number][], daysAgo: number) => {
-      const subtotal = items.reduce((s, [p, q]) => s + p.price_paise * q, 0);
-      const fee = subtotal >= 49900 ? 0 : 3000;
-      const when = `datetime('now', '-${daysAgo} days')`;
-      const orderId = Number(
-        db
-          .prepare(
-            `INSERT INTO orders (checkout_id, consumer_id, farmer_id, status, subtotal_paise, delivery_fee_paise, total_paise, address, phone, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${when}, ${when})`,
-          )
-          .run(
-            `seed-${daysAgo}-${farmerId}`,
-            consumerId,
-            farmerId,
-            status,
-            subtotal,
-            fee,
-            subtotal + fee,
-            "Flat 12B, Green Residency, Koregaon Park, Pune 411001",
-            "9900000001",
-          ).lastInsertRowid,
-      );
-      const insertItem = db.prepare(
-        "INSERT INTO order_items (order_id, product_id, product_name, unit, emoji, price_paise, quantity) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      );
-      for (const [p, q] of items) insertItem.run(orderId, p.id, p.name, p.unit, p.emoji, p.price_paise, q);
-    };
-
-    addOrder(tomato.farmer_id, "delivered", [[tomato, 2], [grapes, 1]], 6);
-    addOrder(milk.farmer_id, "accepted", [[milk, 4]], 1);
-
-    db.prepare("INSERT INTO reviews (product_id, consumer_id, rating, comment) VALUES (?, ?, ?, ?)").run(
-      productIds[0],
-      consumerId,
-      5,
-      "Best tomatoes I've had in Pune. You can taste the difference.",
-    );
-    db.exec("COMMIT");
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
   }
+
+  const tomato = products[0];
+  const grapes = products[2];
+  const milk = products[6];
+
+  // A delivered past order (so the demo consumer can leave reviews) and an in-flight one.
+  const addOrder = async (farmerId: number, status: string, items: [Row, number][], daysAgo: number) => {
+    const subtotal = items.reduce((s, [p, q]) => s + p.price_paise * q, 0);
+    const fee = subtotal >= 49900 ? 0 : 3000;
+    const { id: orderId } = await one<{ id: number }>(
+      `INSERT INTO orders (checkout_id, consumer_id, farmer_id, status, subtotal_paise, delivery_fee_paise, total_paise,
+                           address, phone, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+               now() - make_interval(days => $10::int), now() - make_interval(days => $10::int))
+       RETURNING id`,
+      [
+        `seed-${daysAgo}-${farmerId}`,
+        consumerId,
+        farmerId,
+        status,
+        subtotal,
+        fee,
+        subtotal + fee,
+        "Flat 12B, Green Residency, Koregaon Park, Pune 411001",
+        "9900000001",
+        daysAgo,
+      ],
+    );
+    for (const [p, q] of items) {
+      await db.query(
+        `INSERT INTO order_items (order_id, product_id, product_name, unit, emoji, price_paise, quantity)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [orderId, p.id, p.name, p.unit, p.emoji, p.price_paise, q],
+      );
+    }
+  };
+
+  await addOrder(tomato.farmer_id, "delivered", [[tomato, 2], [grapes, 1]], 6);
+  await addOrder(milk.farmer_id, "accepted", [[milk, 4]], 1);
+
+  await db.query("INSERT INTO reviews (product_id, consumer_id, rating, comment) VALUES ($1, $2, $3, $4)", [
+    tomato.id,
+    consumerId,
+    5,
+    "Best tomatoes I've had in Pune. You can taste the difference.",
+  ]);
 }

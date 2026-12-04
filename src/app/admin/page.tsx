@@ -5,11 +5,8 @@ import { VerifyButton } from "./VerifyButton";
 
 export const metadata = { title: "Admin" };
 
-export default function AdminPage() {
-  const s = adminStats();
-  const farms = listFarms();
-  const orders = recentOrders(10);
-  const users = listUsers().slice(0, 15);
+export default async function AdminPage() {
+  const [s, farms, orders, users] = await Promise.all([adminStats(), listFarms(), recentOrders(10), listUsers(15)]);
 
   return (
     <div className="container-page py-10">

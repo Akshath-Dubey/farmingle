@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   return handle(async () => {
     const user = await requireUser("consumer");
     const r = reviewSchema.parse(await req.json());
-    createReview(getDb(), user.id, r.productId, r.rating, r.comment);
+    await createReview(await getDb(), user.id, r.productId, r.rating, r.comment);
     return { ok: true };
   });
 }

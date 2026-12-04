@@ -47,7 +47,7 @@ export const productUpdateSchema = productSchema.partial().extend({
 
 export const checkoutSchema = z.object({
   items: z
-    .array(z.object({ productId: z.number().int().positive(), quantity: z.number().int().min(1).max(100) }))
+    .array(z.object({ productId: z.number().int().positive().max(2_147_483_647), quantity: z.number().int().min(1).max(100) }))
     .min(1, "Your cart is empty")
     .max(50),
   address: z.string().trim().min(10, "Please enter a complete delivery address").max(300),
@@ -58,7 +58,7 @@ export const checkoutSchema = z.object({
 export const statusSchema = z.object({ status: z.enum(ORDER_STATUSES) });
 
 export const reviewSchema = z.object({
-  productId: z.number().int().positive(),
+  productId: z.number().int().positive().max(2_147_483_647),
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().max(500).default(""),
 });

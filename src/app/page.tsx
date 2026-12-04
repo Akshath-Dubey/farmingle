@@ -4,7 +4,8 @@ import { listFarms, listProducts } from "@/lib/queries";
 import { getSession } from "@/lib/session";
 
 export default async function HomePage() {
-  const [featured, farms, user] = [listProducts({ sort: "rating", limit: 8 }), listFarms().slice(0, 3), await getSession()];
+  const [featured, allFarms, user] = await Promise.all([listProducts({ sort: "rating", limit: 8 }), listFarms(), getSession()]);
+  const farms = allFarms.slice(0, 3);
 
   return (
     <>
