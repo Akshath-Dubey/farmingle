@@ -1,103 +1,95 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ProductCard } from "@/components/ProductCard";
+import { listFarms, listProducts } from "@/lib/queries";
+import { getSession } from "@/lib/session";
 
-export default function Home() {
+export default async function HomePage() {
+  const [featured, farms, user] = [listProducts({ sort: "rating", limit: 8 }), listFarms().slice(0, 3), await getSession()];
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <>
+      <section className="border-b border-soil-200 bg-gradient-to-b from-leaf-50 to-soil-50">
+        <div className="container-page grid items-center gap-10 py-16 md:grid-cols-2 md:py-24">
+          <div>
+            <p className="mb-4 inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-leaf-700 ring-1 ring-leaf-200">
+              🌾 Straight from the farm, no middlemen
+            </p>
+            <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-leaf-900 sm:text-5xl">
+              Fresh groceries, fair prices, <span className="text-leaf-600">real farmers.</span>
+            </h1>
+            <p className="mt-5 max-w-lg text-lg text-stone-600">
+              Farmingle connects you directly with the people who grow your food. Farmers set their own prices and keep
+              what they earn. You get produce harvested days, not weeks, ago.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/market" className="btn-primary">
+                Shop the market →
+              </Link>
+              {!user && (
+                <Link href="/signup?role=farmer" className="btn-secondary">
+                  I&apos;m a farmer
+                </Link>
+              )}
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-center text-5xl sm:text-6xl" aria-hidden>
+            {["🍅", "🥬", "🥕", "🍇", "🥛", "🌾", "🍯", "🥚", "🍊"].map((e, i) => (
+              <div key={e} className={`card grid aspect-square place-items-center ${i % 2 ? "translate-y-4" : ""}`}>
+                {e}
+              </div>
+            ))}
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+      </section>
+
+      <section className="container-page py-16">
+        <h2 className="heading text-center">How Farmingle works</h2>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {[
+            ["🧑‍🌾", "Farmers list their harvest", "Growers add produce with their own prices and stock, and update it as the harvest comes in."],
+            ["🧺", "You order directly", "Browse by farm or category. A cart with produce from several farms is split into one order per farm."],
+            ["🚚", "Farm-fresh delivery", "Each farmer accepts, packs and delivers your order. Track every step and pay cash on delivery."],
+          ].map(([emoji, title, text]) => (
+            <div key={title} className="card p-6">
+              <span className="text-4xl">{emoji}</span>
+              <h3 className="mt-3 font-semibold text-leaf-900">{title}</h3>
+              <p className="mt-1 text-sm text-stone-600">{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="container-page pb-16">
+        <div className="mb-6 flex items-end justify-between">
+          <h2 className="heading">Top-rated this week</h2>
+          <Link href="/market" className="text-sm font-semibold text-leaf-700 hover:underline">
+            See all →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {featured.map((p) => (
+            <ProductCard key={p.id} p={p} showCart={!user || user.role === "consumer"} />
+          ))}
+        </div>
+      </section>
+
+      <section className="container-page pb-8">
+        <h2 className="heading mb-6">Meet the farmers</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {farms.map((f) => (
+            <Link key={f.user_id} href={`/farms/${f.user_id}`} className="card p-6 transition hover:border-leaf-500">
+              <p className="font-display text-lg font-semibold text-leaf-900">
+                {f.farm_name} {f.verified === 1 && <span className="text-sm text-leaf-600">✔︎ Verified</span>}
+              </p>
+              <p className="text-sm text-stone-500">
+                {f.farmer_name} · {f.location}
+              </p>
+              <p className="mt-3 line-clamp-2 text-sm text-stone-600">{f.bio}</p>
+              <p className="mt-3 text-xs font-semibold text-leaf-700">{f.product_count} products →</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
